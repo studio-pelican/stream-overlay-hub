@@ -89,12 +89,15 @@ export function useUnifiedComments(options: UseUnifiedCommentsOptions = {}) {
   }, []);
 
   const addGiftComment = useCallback(
-    (gift: Gift) => {
+    (gift: Gift & { user_image?: string }) => {
       const giftComment: NormalizedComment = {
         id: `gift-${gift.id}`,
         platform: "twitcasting",
         authorName: gift.user_name,
-        authorIcon: "https://twitcasting.tv/img/item_tea.png",
+        authorIcon:
+          gift.user_image ||
+          gift.item_image ||
+          "https://twitcasting.tv/img/item_tea.png",
         message: `${gift.item_name} (${gift.item_mp}MP) をプレゼント！ ${gift.message ? `「${gift.message}」` : ""}`,
         timestamp: Date.now(),
         isGift: true,
@@ -192,19 +195,25 @@ export function useUnifiedComments(options: UseUnifiedCommentsOptions = {}) {
     return () => clearInterval(timer);
   }, [expireMs]);
 
-  // ツイキャスWebSocket（リアルタイムギフト＆コメント取得）
+  // ツイキャス公式 Gifts API（リアルタイムギフト取得ポーリング）
   useEffect(() => {
-    if (!enabled || !tcId || !keys.tcToken) return;
+    if (!enabled || !keys.tcToken) return;
 
-    let ws: WebSocket | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let isSubscribed = true;
+    let lastSliceId: number | null = null;
 
-    const connectWebSocket = async () => {
+    const pollGifts = async () => {
+      if (!isSubscribed) return;
+
       try {
-        const res = new URL(
-          `https://apiv2.twitcasting.tv/users/${tcId}/current_live`
+        const url = new URL("https://apiv2.twitcasting.tv/gifts");
+        url.searchParams.set(
+          "slice_id",
+          lastSliceId !== null ? String(lastSliceId) : "-1"
         );
-        const liveRes = await fetch(res.toString(), {
+
+        const res = await fetch(url.toString(), {
           headers: {
             Accept: "application/json",
             "X-Api-Version": "2.0",
@@ -212,79 +221,73 @@ export function useUnifiedComments(options: UseUnifiedCommentsOptions = {}) {
           },
         });
 
-        if (!liveRes.ok) return;
-        const liveData = await liveRes.json();
-        const movieId = liveData.movie?.id;
-        if (!movieId) return;
+        if (res.ok) {
+          const data: {
+            slice_id?: number;
+            gifts?: Array<{
+              id: number;
+              message?: string;
+              item_image?: string;
+              item_name?: string;
+              item_mp?: number;
+              user_image?: string;
+              user_name?: string;
+              user_screen_name?: string;
+              user_screen_id?: string;
+            }>;
+          } = await res.json();
 
-        // WebSocketのURLを取得
-        const wsRes = await fetch(
-          `https://apiv2.twitcasting.tv/movies/${movieId}/events/sub`,
-          {
-            method: "POST",
-            headers: {
-              Accept: "application/json",
-              "X-Api-Version": "2.0",
-              Authorization: `Bearer ${keys.tcToken}`,
-            },
-          }
-        );
+          // 初回フェッチ（lastSliceId === null）は直近の過去ギフトを除外するため slice_id のみ記録する
+          if (lastSliceId !== null && Array.isArray(data.gifts)) {
+            for (const item of data.gifts) {
+              const giftId = `tc-gift-${item.id}`;
+              if (seenIdsRef.current.has(giftId)) continue;
+              seenIdsRef.current.add(giftId);
 
-        if (!wsRes.ok) return;
-        const wsData = await wsRes.json();
-        const wsUrl = wsData.url;
-
-        if (!isSubscribed || !wsUrl) return;
-
-        ws = new WebSocket(wsUrl);
-
-        ws.onmessage = (event) => {
-          try {
-            const data = JSON.parse(event.data);
-
-            // アイテム（ギフト）送信イベントの検知
-            if (data.type === "item" || data.type === "item_send") {
-              const item = data.item;
-              const sender = data.sender;
-
-              if (item) {
-                const newGift: Gift = {
-                  id: `tc-gift-${data.id || Date.now()}-${Math.random()}`,
-                  message: item.message || "",
-                  item_image:
-                    item.image || "https://twitcasting.tv/img/item_tea.png",
-                  item_name: item.name || "アイテム",
-                  item_mp: item.mp || 0,
-                  user_name: sender?.name || "リスナー",
-                  user_screen_name: sender?.screen_id || "",
-                  createdAt: Date.now(),
-                };
-                addGiftComment(newGift);
-              }
+              addGiftComment({
+                id: String(item.id),
+                message: item.message || "",
+                item_image:
+                  item.item_image || "https://twitcasting.tv/img/item_tea.png",
+                item_name: item.item_name || "アイテム",
+                item_mp: item.item_mp ?? 0,
+                user_name: item.user_name || "リスナー",
+                user_screen_name:
+                  item.user_screen_name || item.user_screen_id || "",
+                user_image: item.user_image,
+                createdAt: Date.now(),
+              });
             }
-          } catch (e) {
-            console.error("WS Parse Error:", e);
           }
-        };
 
-        ws.onerror = (e) => console.error("WS Error:", e);
-        ws.onclose = () => {
-          if (isSubscribed) {
-            setTimeout(connectWebSocket, 5000);
+          if (typeof data.slice_id === "number") {
+            lastSliceId = data.slice_id;
           }
-        };
+          if (Array.isArray(data.gifts) && data.gifts.length > 0) {
+            const maxGiftId = Math.max(...data.gifts.map((g) => g.id));
+            lastSliceId =
+              lastSliceId !== null ? Math.max(lastSliceId, maxGiftId) : maxGiftId;
+          }
+          if (lastSliceId === null) {
+            lastSliceId = 0;
+          }
+        }
       } catch (err) {
-        console.error("TwitCasting WS connect error:", err);
+        console.error("TwitCasting Gifts poll error:", err);
+      }
+
+      if (isSubscribed) {
+        timer = setTimeout(pollGifts, 3000);
       }
     };
 
-    connectWebSocket();
+    pollGifts();
 
     return () => {
       isSubscribed = false;
-      if (ws) ws.close();
+      if (timer) clearTimeout(timer);
     };
-  }, [enabled, tcId, keys.tcToken, addGiftComment]);
+  }, [enabled, keys.tcToken, addGiftComment]);
 
   return {
     comments: unifiedComments,
