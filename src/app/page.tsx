@@ -22,7 +22,7 @@ import {
   type GiftSoundPreset,
 } from "@/utils/soundEffects";
 
-const MAX_ALERT_IMAGE_SIZE = 320;
+const MAX_ALERT_IMAGE_SIZE = 480;
 
 interface OverlayTarget {
   id: "bubbles" | "list" | "alert";

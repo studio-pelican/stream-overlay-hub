@@ -83,7 +83,7 @@ export function GiftAlertOverlay({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: -16 }}
             transition={{ type: "spring", stiffness: 360, damping: 24 }}
-            className="w-full max-w-md p-2 sm:p-3 flex flex-col items-center text-center gap-2.5"
+            className="w-full max-w-lg p-2 sm:p-3 flex flex-col items-center text-center gap-2.5"
             style={{
               textShadow:
                 "0 2px 8px rgba(0,0,0,0.95), 0 0 3px rgba(0,0,0,0.9)",
@@ -101,39 +101,39 @@ export function GiftAlertOverlay({
                 <img
                   src={alertImage}
                   alt="ギフトアラート画像"
-                  className="w-56 h-56 sm:w-72 sm:h-72 object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
+                  className="w-64 h-64 sm:w-80 sm:h-80 md:w-96 md:h-96 object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
                 />
               ) : (
-                <div className="w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center">
-                  <GiftIcon className="w-28 h-28 sm:w-36 sm:h-36 text-yellow-300 drop-shadow-[0_8px_24px_rgba(0,0,0,0.6)]" />
+                <div className="w-44 h-44 sm:w-56 sm:h-56 flex items-center justify-center">
+                  <GiftIcon className="w-36 h-36 sm:w-44 sm:h-44 text-yellow-300 drop-shadow-[0_8px_24px_rgba(0,0,0,0.6)]" />
                 </div>
               )}
             </motion.div>
 
             {/* ちょっとした設定メッセージ */}
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-yellow-300 text-xs font-bold tracking-wide uppercase">
-                <Sparkles className="w-3.5 h-3.5" />
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 text-yellow-300 text-sm sm:text-base font-bold tracking-wide uppercase">
+                <Sparkles className="w-4 h-4" />
                 {activeGift.platform === "youtube" ? "YouTube Super Chat" : "TwitCasting Gift"}
               </div>
-              <p className="text-xl sm:text-2xl font-extrabold text-yellow-200 leading-tight break-words">
+              <p className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-yellow-200 leading-tight break-words">
                 {resolvedMessage}
               </p>
             </div>
 
             {/* 送信者情報・ギフト詳細 */}
-            <div className="w-full px-2 py-1 flex items-center justify-center gap-2.5 text-left">
+            <div className="w-full px-2 py-1 flex items-center justify-center gap-3 text-left">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={activeGift.authorIcon}
                 alt=""
-                className="w-9 h-9 rounded-full flex-shrink-0 object-cover drop-shadow-md"
+                className="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex-shrink-0 object-cover drop-shadow-md"
               />
               <div className="min-w-0 max-w-full">
-                <p className="text-sm font-bold text-yellow-300 truncate">
+                <p className="text-base sm:text-lg font-bold text-yellow-300 truncate">
                   {activeGift.authorName}
                 </p>
-                <p className="text-sm text-white font-medium break-words line-clamp-2 leading-snug">
+                <p className="text-base sm:text-lg text-white font-medium break-words line-clamp-2 leading-snug">
                   {activeGift.message}
                 </p>
               </div>
