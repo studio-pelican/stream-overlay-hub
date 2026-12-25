@@ -15,6 +15,7 @@ import {
   Sparkles,
   MessageSquare,
   Volume2,
+  StickyNote,
 } from "lucide-react";
 import {
   GIFT_SOUND_OPTIONS,
@@ -25,7 +26,7 @@ import {
 const MAX_ALERT_IMAGE_SIZE = 480;
 
 interface OverlayTarget {
-  id: "bubbles" | "list" | "alert";
+  id: "bubbles" | "list" | "alert" | "memo";
   title: string;
   description: string;
   path: string;
@@ -57,6 +58,14 @@ const OVERLAY_TARGETS: OverlayTarget[] = [
     path: "overlay/alert",
     accentClass: "text-yellow-300",
     icon: Gift,
+  },
+  {
+    id: "memo",
+    title: "メモオーバーレイ",
+    description: "クリックでメモ作成・ドラッグ移動・×ボタンで削除",
+    path: "overlay/memo",
+    accentClass: "text-pink-300",
+    icon: StickyNote,
   },
 ];
 

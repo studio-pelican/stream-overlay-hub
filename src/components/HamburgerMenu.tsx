@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Sparkles, MessageSquare, Gift, Settings2 } from "lucide-react";
+import { Menu, X, Sparkles, MessageSquare, Gift, Settings2, StickyNote } from "lucide-react";
 
 const IDLE_TIMEOUT_MS = 3000;
 const IDLE_TIMEOUT_OPEN_MS = 8000;
@@ -40,6 +40,12 @@ const MENU_ITEMS: MenuItem[] = [
     label: "ギフトアラート",
     description: "スパチャ・お茶爆の通知表示",
     icon: Gift,
+  },
+  {
+    href: "/overlay/memo",
+    label: "メモオーバーレイ",
+    description: "画面上の自由メモ貼り付け",
+    icon: StickyNote,
   },
 ];
 
